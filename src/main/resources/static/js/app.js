@@ -495,6 +495,87 @@
 
     document.querySelectorAll('select[data-searchable]').forEach(enhanceSelect);
 
+    // ---------------------------------------------------------------- 커밋 내역: 커밋을 포함하는 브랜치
+    // 커밋마다 GitLab 호출이 1번 필요하므로 화면에 보이는 행만, 동시에 몇 개씩만 조회한다
+    var branchCells = document.querySelectorAll('td.commit-branches');
+    if (branchCells.length) {
+        var BRANCH_CONCURRENCY = 4;
+        var BRANCH_SHOWN = 3;
+        var branchQueue = [];
+        var branchRunning = 0;
+
+        var branchText = function (cell, text, title) {
+            var span = document.createElement('span');
+            span.className = 'text-faint';
+            span.textContent = text;
+            if (title) span.title = title;
+            cell.appendChild(span);
+        };
+
+        var renderBranches = function (cell, names, complete) {
+            cell.textContent = '';
+            if (!names.length) {
+                branchText(cell, '없음', '현재 이 커밋을 포함하는 브랜치가 없습니다.');
+                return;
+            }
+            var addChip = function (name) {
+                var a = document.createElement('a');
+                a.className = 'chip chip-mono';
+                a.href = cell.dataset.link + '?' + new URLSearchParams({ branch: name }).toString();
+                a.textContent = name;
+                cell.appendChild(a);
+            };
+            names.slice(0, BRANCH_SHOWN).forEach(addChip);
+            var rest = names.slice(BRANCH_SHOWN);
+            if (rest.length) {
+                var more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'chip';
+                more.textContent = '+' + rest.length + (complete ? '' : ' 이상');
+                more.title = '나머지 브랜치 보기';
+                more.addEventListener('click', function () {
+                    more.remove();
+                    rest.forEach(addChip);
+                    if (!complete) branchText(cell, '일부만 조회됨');
+                });
+                cell.appendChild(more);
+            }
+        };
+
+        var pumpBranches = function () {
+            while (branchRunning < BRANCH_CONCURRENCY && branchQueue.length) loadBranches(branchQueue.shift());
+        };
+
+        var loadBranches = function (cell) {
+            branchRunning++;
+            fetch(cell.dataset.api, { headers: { 'Accept': 'application/json' } })
+                .then(function (res) {
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
+                        renderBranches(cell, body.branches, body.complete);
+                    });
+                })
+                .catch(function (err) {
+                    cell.textContent = '';
+                    branchText(cell, '조회 실패', err.message);
+                })
+                .then(function () {
+                    branchRunning--;
+                    pumpBranches();
+                });
+        };
+
+        var branchObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                branchObserver.unobserve(entry.target);
+                branchQueue.push(entry.target);
+            });
+            pumpBranches();
+        });
+        branchCells.forEach(function (cell) { branchObserver.observe(cell); });
+    }
+
     // ---------------------------------------------------------------- 비교 화면 A/B 전환
     var swapBtn = el('swapBtn');
     if (swapBtn) {

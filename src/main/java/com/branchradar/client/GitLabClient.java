@@ -23,6 +23,8 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,9 +114,31 @@ public class GitLabClient {
      * hasNext 는 GitLab 의 X-Next-Page 헤더로 판단한다.
      */
     public CommitPage listCommits(String ref, int page, int perPage) {
-        String url = projectUrl("/repository/commits?ref_name=" + enc(ref)
-                + "&per_page=" + perPage + "&page=" + page);
-        ResponseEntity<List<Commit>> res = get(url, new ParameterizedTypeReference<>() {}, "커밋 이력 '" + ref + "'");
+        return commitPage("ref_name=" + enc(ref), page, perPage, "커밋 이력 '" + ref + "'");
+    }
+
+    /**
+     * 저장소 전체(all=true) 커밋 한 페이지. 브랜치마다 조회하지 않으므로 같은 커밋이 중복되지 않는다.
+     * 태그나 GitLab 내부 ref(MR 등)에만 남은 커밋도 포함된다.
+     * GitLab 버전에 따라 페이지 안의 순서가 오래된 순으로 뒤집혀 오므로(git log --all --reverse) 최신순으로 다시 정렬한다.
+     */
+    public CommitPage listAllCommits(int page, int perPage) {
+        CommitPage res = commitPage("all=true", page, perPage, "전체 커밋 이력");
+        List<Commit> items = new ArrayList<>(res.items());
+        Comparator<Commit> newestFirst = Comparator.comparing(
+                c -> c.committedDate() == null ? null : c.committedDate().toInstant(),
+                Comparator.nullsLast(Comparator.reverseOrder()));
+        // 뒤집힌 페이지면 먼저 되돌려, 커밋 시각이 같은 커밋끼리의 순서도 지킨다 (정렬은 안정 정렬)
+        if (items.size() > 1 && newestFirst.compare(items.get(0), items.get(items.size() - 1)) > 0) {
+            Collections.reverse(items);
+        }
+        items.sort(newestFirst);
+        return new CommitPage(items, res.hasNext());
+    }
+
+    private CommitPage commitPage(String scope, int page, int perPage, String what) {
+        String url = projectUrl("/repository/commits?" + scope + "&per_page=" + perPage + "&page=" + page);
+        ResponseEntity<List<Commit>> res = get(url, new ParameterizedTypeReference<>() {}, what);
         String next = res.getHeaders().getFirst("X-Next-Page");
         List<Commit> items = res.getBody() == null ? List.of() : res.getBody();
         return new CommitPage(items, next != null && !next.isBlank());

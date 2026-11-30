@@ -556,6 +556,11 @@ code {
 
 .chip-mono { font-family: var(--br-mono); font-weight: 500; }
 
+/* 커밋 내역의 브랜치 컬럼 */
+.commit-branches { min-width: 160px; max-width: 320px; }
+.commit-branches .chip { margin: 1px 4px 1px 0; max-width: 100%; overflow-wrap: anywhere; text-decoration: none; }
+.commit-branches a.chip:hover { color: #fff; }
+
 /* ---------------------------------------------------------------- toolbar & forms */
 .toolbar {
     display: flex;

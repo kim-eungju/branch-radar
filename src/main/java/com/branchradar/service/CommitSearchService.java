@@ -9,12 +9,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 브랜치 커밋 검색. GitLab 커밋 목록 API 는 메시지 검색을 지원하지 않으므로
+ * 브랜치 또는 저장소 전체({@link #ALL_BRANCHES}) 커밋 조회와 검색. GitLab 커밋 목록 API 는 메시지 검색을 지원하지 않으므로
  * 최신 커밋부터 페이지(100개)씩 읽으며 메시지·작성자·SHA 를 직접 비교한다.
  * 결과가 {@link #MAX_RESULTS} 개 모이거나 max-pages 에 닿으면 멈춘다.
  */
 @Service
 public class CommitSearchService {
+
+    /** 브랜치 선택의 "전체" 값. git 브랜치 이름에는 * 를 쓸 수 없어 실제 브랜치와 겹치지 않는다. */
+    public static final String ALL_BRANCHES = "*";
 
     static final int MAX_RESULTS = 100;
     private static final int PAGE_SIZE = 100;
@@ -43,13 +46,20 @@ public class CommitSearchService {
         }
     }
 
+    /** 커밋 한 페이지 (최신순). branch 가 {@link #ALL_BRANCHES} 면 저장소 전체. */
+    public GitLabClient.CommitPage list(String branch, int page, int perPage) {
+        return ALL_BRANCHES.equals(branch)
+                ? client.listAllCommits(page, perPage)
+                : client.listCommits(branch, page, perPage);
+    }
+
     public Result search(String branch, String query) {
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<GitLabClient.Commit> found = new ArrayList<>();
         int scanned = 0;
         int maxPages = Math.max(1, properties.gitlab().maxPages());
         for (int page = 1; page <= maxPages; page++) {
-            GitLabClient.CommitPage res = client.listCommits(branch, page, PAGE_SIZE);
+            GitLabClient.CommitPage res = list(branch, page, PAGE_SIZE);
             for (GitLabClient.Commit c : res.items()) {
                 scanned++;
                 if (matches(c, q)) {

@@ -11,7 +11,7 @@
     <div class="br-page-head">
         <div>
             <h1>커밋 내역</h1>
-            <div class="sub">브랜치의 커밋 이력을 최신순으로 봅니다. 메시지·작성자·SHA 로 검색할 수 있습니다.</div>
+            <div class="sub">브랜치 또는 전체의 커밋 이력을 최신순으로 봅니다. 메시지·작성자·SHA 로 검색할 수 있습니다.</div>
         </div>
     </div>
 
@@ -26,10 +26,11 @@
     <!-- ============================== 브랜치 선택 + 검색 -->
     <section class="panel" th:if="${branchNames}">
         <form method="get" th:action="@{/commits}" class="d-flex align-items-end gap-2 flex-wrap p-3">
-            <div>
+            <div style="width: 320px; max-width: 100%">
                 <label for="commitBranch" class="field-label d-block mb-1">브랜치</label>
-                <select id="commitBranch" name="branch" class="form-select" style="min-width: 280px" onchange="this.form.submit()">
-                    <option th:unless="${branchNames.contains(branch)}" th:value="${branch}" th:text="${branch}" selected></option>
+                <select id="commitBranch" name="branch" class="form-select" data-searchable onchange="this.form.requestSubmit()">
+                    <option value="*" th:selected="${all}">전체</option>
+                    <option th:unless="${all or branchNames.contains(branch)}" th:value="${branch}" th:text="${branch}" selected></option>
                     <option th:each="n : ${branchNames}" th:value="${n}" th:text="${n}" th:selected="${n == branch}"></option>
                 </select>
             </div>
@@ -43,20 +44,25 @@
             </button>
             <a th:if="${!q.isEmpty()}" th:href="@{/commits(branch=${branch})}" class="btn btn-ghost">검색 해제</a>
             <span class="flex-grow-1"></span>
-            <a th:href="${links.branch(projectWebUrl, branch)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+            <a th:unless="${all}" th:href="${links.branch(projectWebUrl, branch)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
                 <svg th:replace="~{fragments/layout :: icon('external')}"></svg> GitLab 에서 열기
             </a>
-            <a th:href="@{/compare(b=${branch})}" class="btn btn-ghost">
+            <a th:unless="${all}" th:href="@{/compare(b=${branch})}" class="btn btn-ghost">
                 <svg th:replace="~{fragments/layout :: icon('compare')}"></svg> 기준 브랜치와 비교
             </a>
         </form>
     </section>
 
+    <div th:if="${all and (commits != null or search != null)}" class="notice notice-info">
+        <svg th:replace="~{fragments/layout :: icon('info')}"></svg>
+        <div>저장소 전체를 조회하므로, 삭제된 브랜치나 MR·태그에만 남은 커밋도 나올 수 있습니다. 이런 커밋은 브랜치가 "없음"으로 표시됩니다.</div>
+    </div>
+
     <!-- ============================== 커밋 목록 (검색 없음, 페이지 단위) -->
     <section class="panel" th:if="${commits}">
         <div class="panel-head">
             <svg th:replace="~{fragments/layout :: icon('commit')}"></svg>
-            <span class="mono" th:text="${branch}"></span>
+            <span class="mono" th:text="${all ? '전체' : branch}"></span>
             <span class="hint" th:text="${page} + ' 페이지 · 페이지당 ' + ${perPage} + '개'"></span>
         </div>
         <div th:replace="~{::commitTable(${commits.items}, '커밋이 없습니다.')}"></div>
@@ -71,7 +77,7 @@
     <section class="panel" th:if="${search}">
         <div class="panel-head">
             <svg th:replace="~{fragments/layout :: icon('search')}"></svg>
-            <span class="mono" th:text="${branch}"></span>
+            <span class="mono" th:text="${all ? '전체' : branch}"></span>
             <span>에서 "<span th:text="${q}"></span>" 검색</span>
             <span class="count" th:text="${search.items.size()}"></span>
             <span class="hint" th:text="'최근 커밋 ' + ${search.scanned} + '개 검색'"></span>
@@ -90,7 +96,7 @@
         <div th:fragment="commitTable(items, emptyText)" class="table-wrap">
             <div th:if="${items.isEmpty()}" class="empty" th:text="${emptyText}"></div>
             <table th:unless="${items.isEmpty()}" class="br-table">
-                <thead><tr><th>SHA</th><th>메시지</th><th>작성자</th><th>커밋 날짜</th></tr></thead>
+                <thead><tr><th>SHA</th><th>메시지</th><th title="이 커밋을 포함하는 브랜치">브랜치</th><th>작성자</th><th>커밋 날짜</th></tr></thead>
                 <tbody>
                 <tr th:each="cm : ${items}">
                     <td><a th:href="${cm.webUrl ?: links.commit(projectWebUrl, cm.id)}" target="_blank" rel="noopener noreferrer"
@@ -99,6 +105,8 @@
                         <span th:text="${cm.title}"></span>
                         <span th:if="${cm.parentIds != null and cm.parentIds.size() > 1}" class="chip ms-1">merge</span>
                     </td>
+                    <td class="commit-branches" th:data-api="@{/api/commits/{sha}/branches(sha=${cm.id})}"
+                        th:data-link="@{/commits}"><span class="text-faint">…</span></td>
                     <td class="text-nowrap text-muted-2" th:text="${cm.authorName}" th:title="${cm.authorEmail}"></td>
                     <td class="text-nowrap text-muted-2 mono"
                         th:text="${cm.committedDate != null ? #temporals.format(cm.committedDate.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm') : ''}"></td>

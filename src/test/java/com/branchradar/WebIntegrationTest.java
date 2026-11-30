@@ -178,6 +178,40 @@ class WebIntegrationTest {
     }
 
     @Test
+    void 커밋_내역_전체와_포함_브랜치() throws Exception {
+        mvc.perform(get("/commits").param("branch", "*"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<option value=\"*\" selected=\"selected\">전체</option>"),
+                        containsString("name=\"branch\" class=\"form-select\" data-searchable"),
+                        matchesRegex("(?s).*newer all.*older all.*"),                  // 최신순으로 정렬
+                        containsString(">브랜치</th>"),
+                        containsString("data-api=\"/api/commits/abc0002/branches\""),
+                        containsString("/commits?branch=*&amp;page=2"),
+                        not(containsString("GitLab 에서 열기")),
+                        not(containsString("기준 브랜치와 비교")))));
+        mvc.perform(get("/commits").param("branch", "*").param("q", "OLDER"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("older all"), not(containsString("newer all")))));
+        // 전체가 아니면 '전체' 는 선택되지 않는다
+        mvc.perform(get("/commits").param("branch", "feature/x"))
+                .andExpect(content().string(allOf(containsString("<option value=\"*\">전체</option>"),
+                        containsString("GitLab 에서 열기"))));
+
+        // 기준 브랜치가 먼저
+        mvc.perform(get("/api/commits/abc0002/branches"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.branches[0]").value("develop"))
+                .andExpect(jsonPath("$.branches[1]").value("a-branch"))
+                .andExpect(jsonPath("$.complete").value(true));
+        mvc.perform(get("/api/commits/abc0001/branches"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+        mvc.perform(get("/api/commits/not-a-sha/branches"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void SQL_미리보기_API() throws Exception {
         mvc.perform(get("/api/sql").param("ref", "sha-feature").param("path", "db/migration/V3__c.sql"))
                 .andExpect(status().isOk())
@@ -382,7 +416,12 @@ class WebIntegrationTest {
                 body = "{\"id\":\"c0ffee0000000001\",\"short_id\":\"c0ffee00\",\"title\":\"t\"}";
             }
         } else if (path.equals(P + "/repository/commits")) {
-            if (query.contains("ref_name=feature%2Fx")) {
+            if (query.startsWith("all=true")) {
+                if (query.endsWith("&page=1")) ex.getResponseHeaders().add("X-Next-Page", "2");
+                body = !query.endsWith("&page=1") ? "[]"
+                        : "[{\"id\":\"abc0001\",\"short_id\":\"abc0001\",\"title\":\"older all\",\"committed_date\":\"2026-10-01T09:00:00+09:00\"},"
+                        + "{\"id\":\"abc0002\",\"short_id\":\"abc0002\",\"title\":\"newer all\",\"committed_date\":\"2026-10-02T09:00:00+09:00\"}]";
+            } else if (query.contains("ref_name=feature%2Fx")) {
                 if (query.contains("&page=1")) {
                     ex.getResponseHeaders().add("X-Next-Page", "2");
                     body = "[{\"id\":\"sha-feature\",\"short_id\":\"shafeat\",\"title\":\"<b>feature commit</b>\","
@@ -420,6 +459,8 @@ class WebIntegrationTest {
                     + "\"commit\":{\"id\":\"sha-feature\"}}]";
         } else if (path.equals(P + "/repository/commits/sha-feature/refs")) {
             body = "[{\"type\":\"branch\",\"name\":\"feature/x\"}]";
+        } else if (path.equals(P + "/repository/commits/abc0002/refs")) {
+            body = "[{\"type\":\"branch\",\"name\":\"a-branch\"},{\"type\":\"branch\",\"name\":\"develop\"}]";
         } else if (path.equals(P + "/repository/commits/sha-develop/refs")) {
             body = "[{\"type\":\"branch\",\"name\":\"develop\"},{\"type\":\"branch\",\"name\":\"feature/x\"}]";
         }

@@ -5,7 +5,7 @@ GitLab 프로젝트의 여러 브랜치를 한 화면에서 비교하는 사내 
 - 브랜치별 Flyway 마이그레이션 상태 (최신 / 뒤처짐 / 충돌 위험 / 파일 없음 / 조회 불가)
 - 같은 Flyway 버전에서 서로 다른 SQL이 있는지 감지
 - A/B 브랜치 비교 (Flyway + Git 커밋)
-- 브랜치별 커밋 내역 · 메시지/작성자/SHA 검색 (대시보드에서 브랜치명을 클릭하면 이동)
+- 브랜치별·전체 커밋 내역 · 메시지/작성자/SHA 검색, 커밋별 포함 브랜치 (대시보드에서 브랜치명을 클릭하면 이동)
 - SQL 미리보기, GitLab 바로가기
 - 브랜치별 최근 GitLab Tag(패키지 버전)
 - 오랫동안 커밋이 없는 브랜치 표시
@@ -126,6 +126,8 @@ Bootstrap(WebJar)과 폰트(Pretendard, JetBrains Mono — 둘 다 SIL Open Font
 |---|---|
 | `/` | 대시보드. `?base=브랜치`로 기준 브랜치를 바꿉니다. 이 값은 저장되지 않습니다. |
 | `/compare?a=A&b=B` | A/B 비교 — "A 브랜치에 비해 B 브랜치에 없는 항목" |
+| `/commits?branch=&q=` | 커밋 내역과 검색. `branch=*`는 전체입니다. |
+| `/api/commits/{sha}/branches` | 커밋을 포함하는 브랜치 JSON (커밋 내역의 브랜치 컬럼이 사용) |
 | `/api/sql?ref=&path=` | SQL 미리보기용 JSON. 마이그레이션 디렉터리 안의 SQL 파일만 허용합니다. |
 | `/flyway` | Flyway 관리. 기준 브랜치의 Flyway 목록과 이번 묶음 |
 | `/flyway/history/{이름}` | 커밋을 마친 지난 묶음 (읽기 전용) |
@@ -240,6 +242,14 @@ Bootstrap(WebJar)과 폰트(Pretendard, JetBrains Mono — 둘 다 SIL Open Font
   화면에서는 **cherry-pick 흔적 없음**(실제 누락 가능성 높음, 기본 표시)과 **cherry-pick 가능성 있음**(접힘)으로 나눠 보여 주고, 요약 타일 숫자는 흔적 없는 커밋 수입니다.
   커밋 탭 상단의 **작성자** 선택으로 목록을 거를 수 있습니다(화면 안에서만 거르며 API를 다시 호출하지 않습니다). 패치 내용이 같은지(patch-id)는 검증하지 않으며, 이 부분은 추후 확장 기능으로 남겨 두었습니다.
 - Compare API는 페이지네이션이 없습니다. GitLab이 `compare_timeout`을 알려 오면 "결과 불완전"으로 표시합니다.
+
+### 커밋 내역
+
+- **전체**는 `GET /repository/commits?all=true`로 조회합니다. 브랜치마다 조회하지 않으며, 삭제된 브랜치나 MR·태그에만 남은 커밋도 나올 수 있습니다.
+  GitLab 버전에 따라 페이지 안의 순서가 뒤집혀 오므로 페이지별로 커밋 날짜 최신순으로 정렬합니다.
+- 검색은 브랜치든 전체든 최신 커밋부터 최대 `max-pages` × 100개까지 봅니다.
+- **브랜치** 컬럼은 그 커밋을 포함하는 브랜치입니다(커밋이 만들어진 브랜치가 아님). 화면에 보이는 행마다 `GET /repository/commits/:sha/refs?type=branch`를 호출하며,
+  기준 브랜치부터 3개를 보여 주고 나머지는 `+N`을 누르면 펼칩니다.
 
 ### Tag (패키지 버전)
 

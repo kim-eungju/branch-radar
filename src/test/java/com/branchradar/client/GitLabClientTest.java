@@ -89,6 +89,25 @@ class GitLabClientTest {
     }
 
     @Test
+    void 전체_커밋은_뒤집힌_페이지를_최신순으로_되돌린다() {
+        server.expect(requestTo(PROJECT + "/repository/commits?all=true&per_page=100&page=1"))
+                .andRespond(withSuccess("[{\"id\":\"1\",\"committed_date\":\"2026-01-01T00:00:00Z\"},"
+                        + "{\"id\":\"2\",\"committed_date\":\"2026-01-02T00:00:00Z\"},"
+                        + "{\"id\":\"3\",\"committed_date\":\"2026-01-02T09:00:00+09:00\"}]", MediaType.APPLICATION_JSON)
+                        .headers(nextPage("2")));
+        server.expect(requestTo(PROJECT + "/repository/commits?all=true&per_page=100&page=2"))
+                .andRespond(withSuccess("[{\"id\":\"5\",\"committed_date\":\"2026-01-05T00:00:00Z\"},"
+                        + "{\"id\":\"4\",\"committed_date\":\"2026-01-04T00:00:00Z\"}]", MediaType.APPLICATION_JSON));
+
+        var page1 = client.listAllCommits(1, 100);
+        assertThat(page1.items()).extracting(GitLabClient.Commit::id).containsExactly("3", "2", "1");
+        assertThat(page1.hasNext()).isTrue();
+        // 이미 최신순이면 그대로 둔다
+        assertThat(client.listAllCommits(2, 100).items()).extracting(GitLabClient.Commit::id).containsExactly("5", "4");
+        server.verify();
+    }
+
+    @Test
     void 오류_상태코드를_사용자_메시지로_변환한다() {
         expectError(HttpStatus.UNAUTHORIZED, "인증 실패");
         expectError(HttpStatus.FORBIDDEN, "권한 없음");
