@@ -145,29 +145,51 @@ class WebIntegrationTest {
 
     @Test
     void 커밋_내역_화면() throws Exception {
+        // 커밋 내역은 그래프 열이 붙은 표 하나로 보여 준다 (목록/그래프 전환 없음)
         mvc.perform(get("/commits").param("branch", "feature/x"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("&lt;b&gt;feature commit&lt;/b&gt;"),           // 제목은 이스케이프
-                        containsString("shafeat"),
+                        containsString("graph-table"),
+                        // SHA 컬럼 없이, 메시지가 GitLab 커밋 화면으로 가는 링크 (제목은 이스케이프)
+                        matchesRegex("(?s).*<a href=\"https://gitlab.example.com/group/demo/-/commit/sha-feature\" target=\"_blank\""
+                                + " rel=\"noopener noreferrer\"\\s+class=\"commit-link\" title=\"shafeat · &lt;b&gt;feature commit&lt;/b&gt;\">"
+                                + "&lt;b&gt;feature commit&lt;/b&gt;</a>.*"),
+                        not(containsString("<th>SHA</th>")),
                         containsString("kim"),
                         containsString("2026-10-01 09:00"),
-                        containsString(">merge<"),
-                        containsString("page=2"),
-                        not(containsString("older commit")))));
-        mvc.perform(get("/commits").param("branch", "feature/x").param("page", "2"))
+                        containsString("older commit"),                                // 2페이지까지 이어서 읽는다
+                        // merge 커밋: 부모 둘로 내려가는 선 (같은 레인 + 옆 레인), 속이 빈 점
+                        containsString("d=\"M10 20V40\""),
+                        containsString("d=\"M10 20C10 33 24 27 24 40\""),
+                        containsString("g-merge"),
+                        // 브랜치·태그 라벨
+                        matchesRegex("(?s).*href=\"/commits\\?branch=feature/x\"\\s+class=\"chip chip-accent chip-mono\">feature/x</a>.*"),
+                        containsString("class=\"chip chip-mono\">v2.0.0</span>"),
+                        // 이 커밋을 포함하는 브랜치 컬럼
+                        containsString(">브랜치</th>"),
+                        containsString("data-api=\"/api/commits/sha-feature/branches\""),
+                        not(containsString("더 보기")),
+                        not(containsString("view=graph")),
+                        not(containsString("page=")))));
+        // 예전 주소(view=graph, page=2)로 들어와도 같은 화면
+        mvc.perform(get("/commits").param("branch", "feature/x").param("view", "graph").param("page", "2"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(allOf(containsString("older commit"), containsString("page=1"))));
-        // 검색: 메시지(2페이지까지 넘겨서 찾음), 작성자(대소문자 무시), SHA 앞부분
+                .andExpect(content().string(allOf(containsString("graph-table"), containsString("feature commit"))));
+        // 검색: 메시지(2페이지까지 넘겨서 찾음), 작성자(대소문자 무시), SHA 앞부분. 검색 결과는 그래프 열 없이
         mvc.perform(get("/commits").param("branch", "feature/x").param("q", "OLDER"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("older commit"),
                         not(containsString("feature commit")),
+                        not(containsString("graph-table")),
+                        not(containsString("<th>SHA</th>")),
                         containsString("최근 커밋 2개 검색"),
-                        containsString("검색 해제"))));
+                        containsString("/commits?branch=feature/x\" class=\"btn btn-ghost\">검색 해제"))));
         mvc.perform(get("/commits").param("branch", "feature/x").param("q", "KIM"))
-                .andExpect(content().string(allOf(containsString("feature commit"), not(containsString("older commit")))));
+                .andExpect(content().string(allOf(
+                        matchesRegex("(?s).*class=\"commit-link\" title=\"shafeat\">&lt;b&gt;feature commit&lt;/b&gt;</a>.*"),
+                        containsString(">merge<"),
+                        not(containsString("older commit")))));
         mvc.perform(get("/commits").param("branch", "feature/x").param("q", "old0"))
                 .andExpect(content().string(allOf(containsString("older commit"), not(containsString("feature commit")))));
         mvc.perform(get("/commits").param("branch", "feature/x").param("q", "없는검색어"))
@@ -184,15 +206,16 @@ class WebIntegrationTest {
                 .andExpect(content().string(allOf(
                         containsString("<option value=\"*\" selected=\"selected\">전체</option>"),
                         containsString("name=\"branch\" class=\"form-select\" data-searchable"),
-                        matchesRegex("(?s).*newer all.*older all.*"),                  // 최신순으로 정렬
+                        matchesRegex("(?s).*id=\"g1\".*newer all.*id=\"g2\".*older all.*"),   // 최신순으로 정렬
                         containsString(">브랜치</th>"),
                         containsString("data-api=\"/api/commits/abc0002/branches\""),
-                        containsString("/commits?branch=*&amp;page=2"),
+                        containsString("삭제된 브랜치나 MR·태그에만 남은 커밋도"),
                         not(containsString("GitLab 에서 열기")),
                         not(containsString("기준 브랜치와 비교")))));
         mvc.perform(get("/commits").param("branch", "*").param("q", "OLDER"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(allOf(containsString("older all"), not(containsString("newer all")))));
+                .andExpect(content().string(allOf(containsString("older all"), not(containsString("newer all")),
+                        containsString("data-api=\"/api/commits/abc0001/branches\""))));
         // 전체가 아니면 '전체' 는 선택되지 않는다
         mvc.perform(get("/commits").param("branch", "feature/x"))
                 .andExpect(content().string(allOf(containsString("<option value=\"*\">전체</option>"),

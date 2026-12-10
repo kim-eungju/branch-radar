@@ -4,6 +4,7 @@ import com.branchradar.client.GitLabClient;
 import com.branchradar.client.GitLabException;
 import com.branchradar.config.GitLabProperties;
 import com.branchradar.service.BranchService;
+import com.branchradar.service.CommitGraphService;
 import com.branchradar.service.CommitSearchService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,24 +21,27 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * 브랜치별 커밋 내역 화면. 조회 전용이며 GitLab Commits API 를 페이지 단위로 호출한다.
- * q 가 있으면 메시지·작성자·SHA 로 검색한다 ({@link CommitSearchService}).
+ * 브랜치별 커밋 내역 화면. 조회 전용이며, 커밋 목록에 그래프 열을 붙여 보여 준다 ({@link CommitGraphService}).
+ * q 가 있으면 메시지·작성자·SHA 로 검색한다 ({@link CommitSearchService}). 검색 결과는 중간 커밋이 빠져
+ * 선을 이을 수 없으므로 그래프 열 없이 보여 준다.
+ * count 는 그릴 커밋 수이고, "이전 커밋 더 보기" 가 늘려서 다시 요청한다.
  */
 @Controller
 public class CommitsController {
 
-    static final int PER_PAGE = 50;
     private static final Pattern SHA = Pattern.compile("[0-9a-fA-F]{7,64}");
 
     private final BranchService branchService;
     private final CommitSearchService searchService;
+    private final CommitGraphService graphService;
     private final GitLabClient client;
     private final GitLabProperties properties;
 
     public CommitsController(BranchService branchService, CommitSearchService searchService,
-                             GitLabClient client, GitLabProperties properties) {
+                             CommitGraphService graphService, GitLabClient client, GitLabProperties properties) {
         this.branchService = branchService;
         this.searchService = searchService;
+        this.graphService = graphService;
         this.client = client;
         this.properties = properties;
     }
@@ -46,16 +50,13 @@ public class CommitsController {
     @GetMapping("/commits")
     public String commits(@RequestParam(required = false) String branch,
                           @RequestParam(required = false) String q,
-                          @RequestParam(defaultValue = "1") int page,
+                          @RequestParam(defaultValue = "0") int count,
                           Model model) {
         String name = branch == null || branch.isBlank() ? properties.branch().base() : branch.trim();
         String query = q == null ? "" : q.trim();
-        int current = Math.max(1, page);
         model.addAttribute("branch", name);
         model.addAttribute("all", CommitSearchService.ALL_BRANCHES.equals(name));
         model.addAttribute("q", query);
-        model.addAttribute("page", current);
-        model.addAttribute("perPage", PER_PAGE);
         model.addAttribute("tokenConfigured", properties.gitlab().hasToken());
         try {
             GitLabClient.Project project = client.getProject();
@@ -63,7 +64,7 @@ public class CommitsController {
             model.addAttribute("projectWebUrl", project.webUrl());
             model.addAttribute("branchNames", branchService.branchNames());
             if (query.isEmpty()) {
-                model.addAttribute("commits", searchService.list(name, current, PER_PAGE));
+                model.addAttribute("graph", graphService.load(name, count));
             } else {
                 model.addAttribute("search", searchService.search(name, query));
             }

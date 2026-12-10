@@ -6,6 +6,7 @@ GitLab 프로젝트의 여러 브랜치를 한 화면에서 비교하는 사내 
 - 같은 Flyway 버전에서 서로 다른 SQL이 있는지 감지
 - A/B 브랜치 비교 (Flyway + Git 커밋)
 - 브랜치별·전체 커밋 내역 · 메시지/작성자/SHA 검색, 커밋별 포함 브랜치 (대시보드에서 브랜치명을 클릭하면 이동)
+- 커밋 내역에 그래프 표시 (분기·병합을 선으로, 브랜치·Tag 라벨), 메시지를 누르면 GitLab 커밋 화면으로
 - SQL 미리보기, GitLab 바로가기
 - 브랜치별 최근 GitLab Tag(패키지 버전)
 - 오랫동안 커밋이 없는 브랜치 표시
@@ -126,7 +127,7 @@ Bootstrap(WebJar)과 폰트(Pretendard, JetBrains Mono — 둘 다 SIL Open Font
 |---|---|
 | `/` | 대시보드. `?base=브랜치`로 기준 브랜치를 바꿉니다. 이 값은 저장되지 않습니다. |
 | `/compare?a=A&b=B` | A/B 비교 — "A 브랜치에 비해 B 브랜치에 없는 항목" |
-| `/commits?branch=&q=` | 커밋 내역과 검색. `branch=*`는 전체입니다. |
+| `/commits?branch=&q=` | 커밋 내역(그래프 포함)과 검색. `branch=*`는 전체입니다. `count=`로 그릴 커밋 수를 늘립니다(300개 단위, 최대 2000). |
 | `/api/commits/{sha}/branches` | 커밋을 포함하는 브랜치 JSON (커밋 내역의 브랜치 컬럼이 사용) |
 | `/api/sql?ref=&path=` | SQL 미리보기용 JSON. 마이그레이션 디렉터리 안의 SQL 파일만 허용합니다. |
 | `/flyway` | Flyway 관리. 기준 브랜치의 Flyway 목록과 이번 묶음 |
@@ -249,7 +250,18 @@ Bootstrap(WebJar)과 폰트(Pretendard, JetBrains Mono — 둘 다 SIL Open Font
   GitLab 버전에 따라 페이지 안의 순서가 뒤집혀 오므로 페이지별로 커밋 날짜 최신순으로 정렬합니다.
 - 검색은 브랜치든 전체든 최신 커밋부터 최대 `max-pages` × 100개까지 봅니다.
 - **브랜치** 컬럼은 그 커밋을 포함하는 브랜치입니다(커밋이 만들어진 브랜치가 아님). 화면에 보이는 행마다 `GET /repository/commits/:sha/refs?type=branch`를 호출하며,
-  기준 브랜치부터 3개를 보여 주고 나머지는 `+N`을 누르면 펼칩니다.
+  기준 브랜치부터 3개를 보여 줍니다. 나머지는 검색 결과에서는 `+N`을 누르면 펼치고, 그래프가 있는 표에서는 `+N`에 마우스를 올리면 보입니다(행 높이가 고정이라 펼치지 않음).
+- SHA 열은 없습니다. 메시지를 누르면 GitLab의 커밋 화면이 열리고, 짧은 SHA는 메시지에 마우스를 올리면 보입니다.
+
+### 커밋 그래프
+
+- 커밋 내역은 검색어가 없으면 그래프 열이 붙은 표 하나로 보여 줍니다(목록과 그래프를 따로 두지 않음). 최근 300개를 그리고, "이전 커밋 더 보기"를 누를 때마다 300개씩(최대 2000개) 늘려 처음부터 다시 그립니다. 커밋 100개당 GitLab 호출 1회입니다.
+- 선은 커밋의 `parent_ids`로 그립니다. GitLab이 주는 순서를 그대로 쓰지 않고, 읽은 범위 안에서 **자식이 부모보다 위에** 오도록 다시 정렬합니다(`git log --date-order`와 같은 방식). 커밋 날짜가 뒤바뀐 이력에서도 선이 위로 거슬러 올라가지 않습니다.
+- 맨 아래에서 끊긴 선은 읽은 범위 밖의 더 오래된 커밋으로 이어진다는 뜻입니다. 속이 빈 점은 merge 커밋입니다.
+- 선의 색은 브랜치가 아니라 세로줄 위치에 붙습니다(소스트리와 같음). 어느 브랜치인지는 라벨에서 선을 따라 내려가며 봅니다.
+- 브랜치·Tag 라벨은 브랜치 목록과 Tag 목록의 커밋 SHA로 붙입니다(커밋마다 호출하지 않음). 브랜치 라벨을 누르면 그 브랜치의 그래프로 갑니다.
+- 브랜치를 하나 고르면 그 브랜치에서 도달할 수 있는 커밋만 그립니다. **전체**는 삭제된 브랜치나 MR에만 남은 커밋도 포함하므로 라벨 없는 가지가 보일 수 있습니다.
+- 검색어가 있으면 중간 커밋이 빠져 선을 이을 수 없으므로 그래프 열 없이 보여 줍니다.
 
 ### Tag (패키지 버전)
 
@@ -289,6 +301,8 @@ service/FlywayBoard          묶음 JSON 모델 (조각, 변경 이력, 보관)
 service/FlywayLocalSync      시작 시 기준 브랜치 Flyway 를 로컬 폴더로 내려받기
 service/BranchService        대시보드 조립 (브랜치 → 스냅샷 → 분석)
 service/CompareService       A/B 비교 (Flyway + 커밋)
+service/CommitSearchService  커밋 내역 조회·검색
+service/CommitGraphService   커밋 그래프: 정렬, 레인 배치, 브랜치·Tag 라벨
 service/TagService           Tag 정렬, 브랜치별 최근 Tag
 service/BranchActivityService 마지막 커밋 경과 일수 (Clock 주입)
 controller/*                 Dashboard, Compare, SQL API, Flyway 관리
@@ -296,8 +310,9 @@ controller/*                 Dashboard, Compare, SQL API, Flyway 관리
 
 ## 테스트
 
-`./gradlew test` (65개). 실제 GitLab 서버 없이 실행됩니다.
+`./gradlew test` (81개). 실제 GitLab 서버 없이 실행됩니다.
 
+- `CommitGraphServiceTest`: 한 줄 이력, 분기·병합, 레인 재사용, 부모가 먼저 온 경우의 정렬, 중복 커밋, 선 좌표·색
 - `FlywayVersionTest`, `FlywayServiceTest`: 버전 추출·정렬, 전체 최신 판정, 뒤처짐·충돌·파일 없음 판정, A/B 누락 비교, checksum
 - `GitLabClientTest`: 페이지네이션, 특수문자 인코딩, 401/403/404/429/5xx 처리 (`MockRestServiceServer`)
 - `CompareServiceTest`: Compare API 방향(`from=B&to=A`), API 실패 처리, cherry-pick 힌트

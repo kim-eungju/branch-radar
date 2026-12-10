@@ -561,6 +561,42 @@ code {
 .commit-branches .chip { margin: 1px 4px 1px 0; max-width: 100%; overflow-wrap: anywhere; text-decoration: none; }
 .commit-branches a.chip:hover { color: #fff; }
 
+/* 커밋 내역: 메시지를 누르면 GitLab 커밋 화면으로 */
+.commit-link { color: var(--br-text); text-decoration: none; }
+.commit-link:hover { color: #fff; text-decoration: underline; }
+
+/* 커밋 그래프. 행 높이(40px)와 레인 간격은 CommitGraphService 의 ROW_H / LANE_W 와 같아야 선이 이어진다 */
+.br-table.graph-table tbody td {
+    height: 40px;
+    padding: 0 12px;
+    border-bottom: 0;
+    white-space: nowrap;
+}
+
+/* 행 구분선. border 로 그리면 행이 1px 늘어 세로 선이 끊기므로, 높이를 차지하지 않는 안쪽 그림자로 그린다 (그래프 선이 그 위에 그려진다) */
+.br-table.graph-table tbody tr:not(:last-child) td { box-shadow: inset 0 -1px 0 var(--br-border); }
+
+.br-table.graph-table td.graph-cell { padding: 0 4px 0 8px; width: 1px; }
+.br-table.graph-table td.graph-cell svg { display: block; }
+.br-table.graph-table td.graph-msg { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.br-table.graph-table td.graph-msg .chip { margin-right: 4px; text-decoration: none; }
+/* 포함 브랜치: 한 줄로만 (넘치면 자른다). 나머지는 +N 칩에 마우스를 올리면 보인다 */
+.br-table.graph-table td.commit-branches { min-width: 0; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.br-table.graph-table td.commit-branches .chip { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+.br-table.graph-table tr:target td { background: var(--br-accent-soft); }
+
+.graph-cell path { fill: none; stroke: var(--g); stroke-width: 2; }
+.graph-cell circle { fill: var(--g); stroke: var(--br-surface); stroke-width: 1.5; }
+.graph-cell circle.g-merge { fill: var(--br-surface); stroke: var(--g); stroke-width: 2; }
+.g-c0 { --g: #5b9cf6; }
+.g-c1 { --g: #3fb950; }
+.g-c2 { --g: #d29922; }
+.g-c3 { --g: #db61a2; }
+.g-c4 { --g: #a371f7; }
+.g-c5 { --g: #39c5cf; }
+.g-c6 { --g: #f0883e; }
+.g-c7 { --g: #f85149; }
+
 /* ---------------------------------------------------------------- toolbar & forms */
 .toolbar {
     display: flex;

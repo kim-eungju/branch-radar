@@ -523,11 +523,19 @@
                 a.className = 'chip chip-mono';
                 a.href = cell.dataset.link + '?' + new URLSearchParams({ branch: name }).toString();
                 a.textContent = name;
+                a.title = name;
                 cell.appendChild(a);
             };
             names.slice(0, BRANCH_SHOWN).forEach(addChip);
             var rest = names.slice(BRANCH_SHOWN);
-            if (rest.length) {
+            if (rest.length && cell.closest('.graph-table')) {
+                // 그래프가 있는 표는 행 높이가 고정이라(선이 이어져야 함) 펼치지 않고, 나머지는 마우스를 올리면 보여 준다
+                var count = document.createElement('span');
+                count.className = 'chip';
+                count.textContent = '+' + rest.length + (complete ? '' : ' 이상');
+                count.title = rest.join('\n') + (complete ? '' : '\n(일부만 조회됨)');
+                cell.appendChild(count);
+            } else if (rest.length) {
                 var more = document.createElement('button');
                 more.type = 'button';
                 more.className = 'chip';

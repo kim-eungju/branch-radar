@@ -11,7 +11,7 @@
     <div class="br-page-head">
         <div>
             <h1>커밋 내역</h1>
-            <div class="sub">브랜치 또는 전체의 커밋 이력을 최신순으로 봅니다. 메시지·작성자·SHA 로 검색할 수 있습니다.</div>
+            <div class="sub">브랜치 또는 전체의 커밋 이력을 그래프와 함께 최신순으로 봅니다. 메시지·작성자·SHA 로 검색할 수 있습니다.</div>
         </div>
     </div>
 
@@ -53,23 +53,54 @@
         </form>
     </section>
 
-    <div th:if="${all and (commits != null or search != null)}" class="notice notice-info">
+    <div th:if="${all and (search != null or graph != null)}" class="notice notice-info">
         <svg th:replace="~{fragments/layout :: icon('info')}"></svg>
         <div>저장소 전체를 조회하므로, 삭제된 브랜치나 MR·태그에만 남은 커밋도 나올 수 있습니다. 이런 커밋은 브랜치가 "없음"으로 표시됩니다.</div>
     </div>
 
-    <!-- ============================== 커밋 목록 (검색 없음, 페이지 단위) -->
-    <section class="panel" th:if="${commits}">
+    <!-- ============================== 커밋 내역: 그래프 + 목록 (검색 없음) -->
+    <section class="panel" th:if="${graph}">
         <div class="panel-head">
-            <svg th:replace="~{fragments/layout :: icon('commit')}"></svg>
+            <svg th:replace="~{fragments/layout :: icon('branch')}"></svg>
             <span class="mono" th:text="${all ? '전체' : branch}"></span>
-            <span class="hint" th:text="${page} + ' 페이지 · 페이지당 ' + ${perPage} + '개'"></span>
+            <span class="count" th:text="${graph.rows.size()}"></span>
+            <span class="hint">최근 커밋부터 · 맨 아래에서 끊긴 선은 더 오래된 커밋으로 이어집니다</span>
         </div>
-        <div th:replace="~{::commitTable(${commits.items}, '커밋이 없습니다.')}"></div>
-        <div class="d-flex justify-content-between align-items-center p-3" th:if="${page > 1 or commits.hasNext}">
-            <a th:if="${page > 1}" th:href="@{/commits(branch=${branch}, page=${page - 1})}" class="btn btn-ghost btn-sm">← 최신</a>
-            <span th:unless="${page > 1}"></span>
-            <a th:if="${commits.hasNext}" th:href="@{/commits(branch=${branch}, page=${page + 1})}" class="btn btn-ghost btn-sm">이전 커밋 →</a>
+        <div class="table-wrap">
+            <div th:if="${graph.rows.isEmpty()}" class="empty">커밋이 없습니다.</div>
+            <table th:unless="${graph.rows.isEmpty()}" class="br-table graph-table">
+                <thead><tr><th>그래프</th><th>메시지</th><th title="이 커밋을 포함하는 브랜치">브랜치</th><th>작성자</th><th>커밋 날짜</th></tr></thead>
+                <tbody>
+                <tr th:each="r, st : ${graph.rows}" th:id="'g' + ${st.count}">
+                    <td class="graph-cell">
+                        <svg th:attr="width=${graph.width()},height=${graph.rowHeight()},viewBox='0 0 ' + ${graph.width()} + ' ' + ${graph.rowHeight()}"
+                             aria-hidden="true">
+                            <path th:each="e : ${r.edges}" th:attr="d=${e.path()},class='g-c' + ${e.color()}"/>
+                            <circle th:attr="cx=${r.x()},cy=${graph.rowHeight() / 2},r=${r.merge() ? 3 : 4},class='g-c' + ${r.color()} + (${r.merge()} ? ' g-merge' : '')"/>
+                        </svg>
+                    </td>
+                    <td class="graph-msg">
+                        <a th:each="b : ${r.branches}" th:href="@{/commits(branch=${b})}"
+                           class="chip chip-accent chip-mono" th:text="${b}"></a>
+                        <span th:each="t : ${r.tags}" class="chip chip-mono" th:text="${t}"></span>
+                        <!-- 메시지를 누르면 GitLab 의 커밋 화면으로. 잘린 메시지와 SHA 는 마우스를 올리면 보인다 -->
+                        <a th:href="${r.commit.webUrl ?: links.commit(projectWebUrl, r.commit.id)}" target="_blank" rel="noopener noreferrer"
+                           class="commit-link" th:title="${r.commit.shortId} + ' · ' + ${r.commit.title}" th:text="${r.commit.title}"></a>
+                    </td>
+                    <td class="commit-branches" th:data-api="@{/api/commits/{sha}/branches(sha=${r.commit.id})}"
+                        th:data-link="@{/commits}"><span class="text-faint">…</span></td>
+                    <td class="text-nowrap text-muted-2" th:text="${r.commit.authorName}" th:title="${r.commit.authorEmail}"></td>
+                    <td class="text-nowrap text-muted-2 mono"
+                        th:text="${r.commit.committedDate != null ? #temporals.format(r.commit.committedDate.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm') : ''}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-center align-items-center p-3" th:if="${graph.hasMore or graph.limited}">
+            <a th:if="${graph.hasMore}" class="btn btn-ghost btn-sm"
+               th:href="@{/commits(branch=${branch}, count=${graph.nextCount})} + '#g' + ${graph.rows.size()}">이전 커밋 더 보기 ↓</a>
+            <span th:if="${graph.limited}" class="text-muted-2 small"
+                  th:text="'최근 ' + ${graph.rows.size()} + '개까지만 그립니다. 더 오래된 커밋은 검색하거나 GitLab 에서 확인하세요.'"></span>
         </div>
     </section>
 
@@ -96,13 +127,13 @@
         <div th:fragment="commitTable(items, emptyText)" class="table-wrap">
             <div th:if="${items.isEmpty()}" class="empty" th:text="${emptyText}"></div>
             <table th:unless="${items.isEmpty()}" class="br-table">
-                <thead><tr><th>SHA</th><th>메시지</th><th title="이 커밋을 포함하는 브랜치">브랜치</th><th>작성자</th><th>커밋 날짜</th></tr></thead>
+                <thead><tr><th>메시지</th><th title="이 커밋을 포함하는 브랜치">브랜치</th><th>작성자</th><th>커밋 날짜</th></tr></thead>
                 <tbody>
                 <tr th:each="cm : ${items}">
-                    <td><a th:href="${cm.webUrl ?: links.commit(projectWebUrl, cm.id)}" target="_blank" rel="noopener noreferrer"
-                           class="sha" th:text="${cm.shortId}"></a></td>
                     <td>
-                        <span th:text="${cm.title}"></span>
+                        <!-- 메시지를 누르면 GitLab 의 커밋 화면으로 (SHA 는 마우스를 올리면 보인다) -->
+                        <a th:href="${cm.webUrl ?: links.commit(projectWebUrl, cm.id)}" target="_blank" rel="noopener noreferrer"
+                           class="commit-link" th:title="${cm.shortId}" th:text="${cm.title}"></a>
                         <span th:if="${cm.parentIds != null and cm.parentIds.size() > 1}" class="chip ms-1">merge</span>
                     </td>
                     <td class="commit-branches" th:data-api="@{/api/commits/{sha}/branches(sha=${cm.id})}"
