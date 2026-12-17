@@ -328,89 +328,34 @@ code {
     padding: 14px 16px;
 }
 
-/* ---------------------------------------------------------------- stat tiles */
-.tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-}
-
-.tile {
-    background: var(--br-surface);
-    border: 1px solid var(--br-border);
-    border-radius: var(--br-radius);
-    padding: 14px 16px;
-    position: relative;
-    overflow: hidden;
-    transition: border-color .12s, background .12s;
-}
-
-.tile::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: var(--tile-accent, transparent);
-}
-
-.tile .label {
-    color: var(--br-muted);
-    font-size: 12.5px;
-    font-weight: 500;
+/* ---------------------------------------------------------------- 대시보드 브랜치 요약 (표 위의 작은 한 줄) */
+.stat-line {
     display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    margin: 0 0 6px;
+}
+
+.stat {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-}
-
-.tile .value {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin-top: 6px;
-}
-
-.tile .foot {
-    color: var(--br-faint);
+    gap: 5px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--br-muted);
     font-size: 12px;
-    margin-top: 4px;
 }
 
-.tile.clickable { cursor: pointer; }
+.stat .dot { width: 6px; height: 6px; }
+.stat b { font-weight: 600; color: var(--br-text-2); }
+.stat:hover, .stat:focus-visible { background: var(--br-surface-2); color: var(--br-text); }
+.stat:focus-visible { outline: 1px solid var(--br-accent); }
+.stat.selected { background: var(--br-accent-soft); color: var(--br-text); }
 
-.tile.clickable:hover,
-.tile.clickable:focus-visible {
-    border-color: var(--br-border-strong);
-    background: var(--br-surface-2);
-    outline: none;
-}
-
-.tile.selected {
-    border-color: var(--br-accent);
-    box-shadow: 0 0 0 1px var(--br-accent) inset;
-}
-
-.tile.t-ok { --tile-accent: var(--br-ok); }
-.tile.t-warn { --tile-accent: var(--br-warn); }
-.tile.t-danger { --tile-accent: var(--br-danger); }
-.tile.t-neutral { --tile-accent: var(--br-neutral); }
-.tile.t-accent { --tile-accent: var(--br-accent); }
-
-/* ---------------------------------------------------------------- dashboard top (요약 타일 한 줄 / 카드 3개 한 줄) */
-.dash-top .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 12px; }
-
-@media (max-width: 1199.98px) {
-    .dash-top .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 575.98px) {
-    .dash-top .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* 작성 중인 Flyway · 전체 브랜치 최신 Flyway · 최신 패키지 버전 */
+/* ---------------------------------------------------------------- 대시보드 카드 3개 한 줄 */
+/* 최신 패키지 버전 · 전체 브랜치 최신 Flyway · 작성 중인 Flyway */
 .highlights {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -802,7 +747,6 @@ details.guide li { margin-bottom: 4px; }
 
 .bn-a { color: #8bbcff; border-color: rgba(91, 156, 246, .55); background: rgba(91, 156, 246, .14); }
 .bn-b { color: #d4b0ff; border-color: rgba(192, 132, 252, .55); background: rgba(192, 132, 252, .14); }
-.tile .label .bn { max-width: 140px; }
 
 /* 볼 일이 거의 없는 영역 (비교 화면의 "cherry-pick 가능성 있음"): 흐리고 어둡게. 마우스를 올리거나 펼치면 조금 밝아진다 */
 .dim-divider {
@@ -1147,7 +1091,7 @@ details.guide li { margin-bottom: 4px; }
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 16px 18px;
+    padding: 10px 14px 11px;
     background: var(--br-surface);
     border: 1px solid var(--br-border);
     border-radius: var(--br-radius);
@@ -1172,7 +1116,7 @@ details.guide li { margin-bottom: 4px; }
     background: rgb(var(--jk));
 }
 
-.jk-title { font-size: 13px; font-weight: 600; color: var(--br-text-2); }
+.jk-title { font-size: 12.5px; font-weight: 600; color: var(--br-text-2); }
 .jk-meta { font-size: 12px; color: var(--br-muted); white-space: nowrap; }
 
 .jk-chip {
@@ -1190,14 +1134,14 @@ details.guide li { margin-bottom: 4px; }
     display: flex;
     flex-direction: column;
     min-width: 0;
-    margin-top: 6px;
-    font-size: 13px;
+    margin-top: 2px;
+    font-size: 12.5px;
 }
 
 /* 대표 값 */
 .jk-num {
     font-family: var(--br-mono);
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.35;
     letter-spacing: -0.02em;
@@ -1213,27 +1157,23 @@ a.jk-num:hover { color: var(--br-accent); text-decoration: underline; }
 .jk-links {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 7px 16px;
-    margin: 12px 0 0;
-    padding-top: 12px;
+    gap: 3px 14px;
+    margin: 7px 0 0;
+    padding-top: 7px;
     border-top: 1px solid var(--br-border);
 }
 
-.jk-links + .jk-links { margin-top: 12px; }
 .jk-links dt { color: var(--br-muted); font-weight: 400; }
 .jk-links dd { margin: 0; color: var(--br-text); overflow-wrap: anywhere; }
 .jk-links .more { color: var(--br-muted); }
 
-/* 동작 버튼: 카드 높이가 달라도 항상 맨 아래 */
-.jk-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 14px;
-}
+/* 동작 버튼: 줄을 따로 쓰지 않게 제목 줄 오른쪽에 둔다 */
+.jk-actions { display: flex; gap: 6px; margin-left: auto; }
+.jk-actions .btn { padding: 1px 9px; font-size: 12px; }
 
 /* 빈 상태 */
 .jk-empty-text { color: var(--br-muted); margin-top: 4px; }
+.jk-new { align-self: flex-start; margin-top: 12px; padding: 7px 18px; font-size: 14px; font-weight: 600; }
 
 /* 화면 위쪽 가운데에 크게 뜨는 알림 (임시저장 결과) */
 .br-toast {
