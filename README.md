@@ -126,7 +126,7 @@ Bootstrap(WebJar)과 폰트(Pretendard, JetBrains Mono — 둘 다 SIL Open Font
 | 경로 | 내용 |
 |---|---|
 | `/` | 대시보드. `?base=브랜치`로 기준 브랜치를 바꿉니다. 이 값은 저장되지 않습니다. |
-| `/compare?a=A&b=B` | A/B 비교 — "A 브랜치에 비해 B 브랜치에 없는 항목" |
+| `/compare?a=A&b=B` | A/B 비교 — Git 커밋 비교 / Flyway 비교 탭 |
 | `/commits?branch=&q=` | 커밋 내역(그래프 포함)과 검색. `branch=*`는 전체입니다. `count=`로 그릴 커밋 수를 늘립니다(300개 단위, 최대 2000). |
 | `/api/commits/{sha}/branches` | 커밋을 포함하는 브랜치 JSON (커밋 내역의 브랜치 컬럼이 사용) |
 | `/api/sql?ref=&path=` | SQL 미리보기용 JSON. 마이그레이션 디렉터리 안의 SQL 파일만 허용합니다. |

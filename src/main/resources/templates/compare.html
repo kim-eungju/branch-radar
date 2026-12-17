@@ -52,46 +52,8 @@
     </div>
 
     <th:block th:if="${result}" th:with="f=${result.flyway}, c=${result.commits}">
-        <div class="vs-title">
-            <span class="branch-pill a" th:text="${result.a.name}">A</span> 브랜치에 비해
-            <span class="branch-pill b" th:text="${result.b.name}">B</span> 브랜치에 없는 항목
-        </div>
-        <div class="text-muted-2 small mb-3">
-            <span class="bn bn-a" th:text="${result.a.name}">A</span> <a th:href="${links.commit(projectWebUrl, result.a.commitSha)}" target="_blank" rel="noopener noreferrer" class="sha" th:text="${result.a.shortSha()}"></a>
-            · <span class="bn bn-b" th:text="${result.b.name}">B</span> <a th:href="${links.commit(projectWebUrl, result.b.commitSha)}" target="_blank" rel="noopener noreferrer" class="sha" th:text="${result.b.shortSha()}"></a>
-            · 각 브랜치의 최신 커밋 기준
-        </div>
-
-        <!-- ============================== 요약 -->
-        <div class="tiles">
-            <div class="tile t-warn">
-                <div class="label"><span class="bn bn-b" th:text="${result.b.name}">B</span> 에 없는 Flyway</div>
-                <div class="value" th:classappend="${f.onlyInA.size() > 0} ? 'text-warn'" th:text="${f.onlyInA.size()}">0</div>
-                <div class="foot">반대로 <span class="bn bn-b" th:text="${result.b.name}">B</span> 에만 있음 <span th:text="${f.onlyInB.size()}"></span></div>
-            </div>
-            <div class="tile t-danger">
-                <div class="label">충돌 위험 Flyway</div>
-                <div class="value" th:classappend="${f.conflicts.size() + f.duplicatesInA.size() + f.duplicatesInB.size() > 0} ? 'text-danger-br'"
-                     th:text="${f.conflicts.size() + f.duplicatesInA.size() + f.duplicatesInB.size()}">0</div>
-                <div class="foot">같은 버전·다른 파일 <span th:text="${f.conflicts.size()}"></span> · 브랜치 내 중복 <span th:text="${f.duplicatesInA.size() + f.duplicatesInB.size()}"></span></div>
-            </div>
-            <div class="tile t-accent">
-                <div class="label">Git 이력상 누락 후보</div>
-                <div class="value" th:text="${c.error != null ? '?' : c.aNotBNoPick().size()}">0</div>
-                <div class="foot">
-                    cherry-pick 흔적 없음 · 흔적 있음 <span th:text="${c.aNotBMaybePicked().size()}"></span>
-                    <span th:if="${c.incomplete}" class="text-danger-br"> · 결과 불완전</span>
-                </div>
-            </div>
-            <div class="tile t-ok">
-                <div class="label">양쪽 동일 Flyway</div>
-                <div class="value" th:text="${f.same.size()}">0</div>
-                <div class="foot">버전·파일명·SQL 일치</div>
-            </div>
-        </div>
-
         <!-- ============================== 탭 -->
-        <ul class="nav br-tabs" role="tablist">
+        <ul class="nav br-tabs mt-3" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCommits" type="button" role="tab">
                     <svg th:replace="~{fragments/layout :: icon('commit')}"></svg> Git 커밋 비교
@@ -314,18 +276,17 @@
         <div th:fragment="commitTable(items, picked)" class="table-wrap">
             <div th:if="${items.isEmpty()}" class="empty">없음</div>
             <div th:unless="${items.isEmpty()}" class="empty filter-empty" hidden>선택한 작성자의 커밋 없음</div>
-            <table th:unless="${items.isEmpty()}" class="br-table">
-                <thead><tr><th>SHA</th><th>메시지</th><th>작성자</th><th>커밋 날짜</th><th>상태</th></tr></thead>
+            <table th:unless="${items.isEmpty()}" class="br-table commit-table">
+                <thead><tr><th>메시지</th><th class="col-author">작성자</th><th class="col-date">커밋 날짜</th><th class="col-state">상태</th></tr></thead>
                 <tbody>
                 <tr th:each="cm : ${items}" class="commit-row" th:data-author="${cm.author}">
-                    <td><a th:href="${cm.webUrl ?: links.commit(projectWebUrl, cm.sha)}" target="_blank" rel="noopener noreferrer"
-                           class="sha" th:text="${cm.shortSha}"></a></td>
                     <td>
-                        <span th:text="${cm.title}"></span>
+                        <a th:href="${cm.webUrl ?: links.commit(projectWebUrl, cm.sha)}" target="_blank" rel="noopener noreferrer"
+                           class="commit-link" th:title="${cm.shortSha}" th:text="${cm.title}"></a>
                         <span th:if="${cm.merge}" class="chip ms-1">merge</span>
                         <div th:if="${cm.hint}" class="sub" th:text="${cm.hint}"></div>
                     </td>
-                    <td class="text-nowrap text-muted-2" th:text="${cm.author}"></td>
+                    <td class="text-truncate text-muted-2" th:title="${cm.author}" th:text="${cm.author}"></td>
                     <td class="text-nowrap text-muted-2 mono" th:text="${cm.date != null ? #temporals.format(cm.date.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm') : ''}"></td>
                     <td class="text-nowrap">
                         <span th:unless="${picked}" class="st st-warn"><span class="dot"></span>이력상 누락 후보</span>

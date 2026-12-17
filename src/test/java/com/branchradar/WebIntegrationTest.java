@@ -127,7 +127,6 @@ class WebIntegrationTest {
         mvc.perform(get("/compare").param("a", "feature/x").param("b", "release/1.0"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("브랜치에 없는 항목"),
                         containsString("V3__c.sql"),
                         containsString("같은 파일명이지만 SQL 내용이 다름"),
                         containsString("Flyway checksum 다름"),
