@@ -1168,8 +1168,27 @@ a.jk-num:hover { color: var(--br-accent); text-decoration: underline; }
 .jk-links .more { color: var(--br-muted); }
 
 /* 동작 버튼: 줄을 따로 쓰지 않게 제목 줄 오른쪽에 둔다 */
-.jk-actions { display: flex; gap: 6px; margin-left: auto; }
-.jk-actions .btn { padding: 1px 9px; font-size: 12px; }
+.jk-actions { display: flex; gap: 6px; margin: -3px 0 -3px auto; }
+.jk-actions .btn { padding: 3px 13px; font-size: 13px; }
+
+/* 작성 중: 파란 네온 테두리가 천천히 밝아졌다 어두워진다 */
+.draft-panel {
+    border-color: rgba(var(--jk), .6);
+    background: linear-gradient(180deg, rgba(var(--jk), .09), rgba(var(--jk), .02)), var(--br-surface);
+    box-shadow: 0 0 12px rgba(var(--jk), .28);
+    animation: jk-neon 2.6s ease-in-out infinite;
+}
+.draft-panel .jk-title { color: var(--br-text); }
+.draft-panel .jk-ball { box-shadow: 0 0 8px 1px rgba(var(--jk), .9); }
+
+@keyframes jk-neon {
+    0%, 100% { border-color: rgba(var(--jk), .45); box-shadow: 0 0 8px rgba(var(--jk), .18); }
+    50%      { border-color: rgba(var(--jk), .95); box-shadow: 0 0 18px rgba(var(--jk), .42); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .draft-panel { animation: none; }
+}
 
 /* 빈 상태 */
 .jk-empty-text { color: var(--br-muted); margin-top: 4px; }
