@@ -52,6 +52,7 @@
     --br-mono: "JetBrains Mono", D2Coding, Consolas, "SFMono-Regular", Menlo, monospace;
     --br-radius: 8px;
     --br-header-h: 52px;
+    --br-page-max: 1440px; /* 본문 최대 너비. 더 넓은 화면에서는 좌우가 여백이 된다 */
 
     /* Bootstrap 변수 덮어쓰기 */
     --bs-body-bg: var(--br-bg);
@@ -154,7 +155,8 @@ code {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 0 18px;
+    /* 넓은 화면에서는 본문(.br-main)의 좌우 끝에 맞춘다 */
+    padding: 0 max(18px, calc((100% - var(--br-page-max)) / 2 + 28px));
 }
 
 .br-brand {
@@ -248,6 +250,8 @@ code {
 
 .br-main {
     min-width: 0;
+    max-width: var(--br-page-max);
+    margin-inline: auto;
     padding: 22px 28px 60px;
 }
 
