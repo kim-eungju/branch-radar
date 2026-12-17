@@ -399,70 +399,17 @@ code {
 .tile.t-neutral { --tile-accent: var(--br-neutral); }
 .tile.t-accent { --tile-accent: var(--br-accent); }
 
-/* ---------------------------------------------------------------- dashboard top (왼쪽 타일 / 오른쪽 패널) */
-/* 왼쪽 타일 6개와 오른쪽 패널 3개가 폭을 반반 나눠 쓴다 */
-.dash-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
-    margin-bottom: 14px;
+/* ---------------------------------------------------------------- dashboard top (요약 타일 한 줄 / 카드 3개 한 줄) */
+.dash-top .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 12px; }
+
+@media (max-width: 1199.98px) {
+    .dash-top .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.dash-top .tiles,
-.dash-top .highlights { margin-bottom: 0; }
-
-/* 타일 6개: 3열 2행, 오른쪽 패널 높이에 맞춰 늘린다 */
-.dash-top .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
+@media (max-width: 575.98px) {
+    .dash-top .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* 패널 3개: 오른쪽 절반을 3등분한 작은 카드 */
-.dash-top .highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dash-top .highlights > .jk-card { min-width: 0; }
-
-/* 위쪽 영역은 촘촘하게: 타일·카드의 여백과 글자 크기를 줄여 높이를 아낀다 */
-.dash-top .tiles { gap: 8px; }
-.dash-top .tile { padding: 8px 12px; }
-.dash-top .tile .label { font-size: 12px; }
-.dash-top .tile .value { font-size: 22px; margin-top: 2px; line-height: 1.1; }
-.dash-top .tile .foot { font-size: 11.5px; margin-top: 2px; }
-
-.dash-top .highlights { gap: 8px; }
-.dash-top .jk-head { padding: 6px 10px; gap: 7px; }
-.dash-top .jk-title { font-size: 12.5px; }
-.dash-top .jk-ball { width: 14px; height: 14px; box-shadow: 0 0 0 2px rgba(var(--jk), .18); }
-.dash-top .jk-success .jk-ball::after,
-.dash-top .jk-failed .jk-ball::after { -webkit-mask-size: 9px 9px; mask-size: 9px 9px; }
-.dash-top .jk-body { padding: 7px 10px 8px; }
-.dash-top .jk-hash { font-size: 13px; }
-.dash-top .jk-num { font-size: 14px; }
-.dash-top .jk-build > .ico { width: 13px; height: 13px; }
-.dash-top .jk-progress { height: 4px; margin-top: 6px; }
-.dash-top .jk-caption { margin-top: 3px; font-size: 11.5px; }
-.dash-top .jk-links { margin-top: 6px; }
-.dash-top .jk-links li { padding: 3px 0; font-size: 11.5px; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
-.dash-top .jk-history { margin-top: 6px; }
-.dash-top .jk-history li { padding: 4px 8px; }
-.dash-top .jk-actions { margin-top: 6px; }
-.dash-top .jk-btn { padding: 3px 10px; font-size: 12px; }
-.dash-top .jk-btn-lg { padding: 6px 14px; font-size: 13px; }
-.dash-top .jk-empty { gap: 8px; }
-
-@media (max-width: 1399.98px) {
-    .dash-top { grid-template-columns: 1fr; }
-    .dash-top .tiles {
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-        grid-auto-rows: auto;
-    }
-    .dash-top .highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 991.98px) {
-    .dash-top .highlights { grid-template-columns: 1fr; }
-}
-
-/* ---------------------------------------------------------------- highlight panels */
 /* 작성 중인 Flyway · 전체 브랜치 최신 Flyway · 최신 패키지 버전 */
 .highlights {
     display: grid;
@@ -471,9 +418,7 @@ code {
     margin-bottom: 14px;
 }
 
-.highlights > .panel { margin-top: 0; }
-
-@media (max-width: 1199.98px) {
+@media (max-width: 1099.98px) {
     .highlights { grid-template-columns: 1fr; }
 }
 
@@ -1194,263 +1139,101 @@ details.guide li { margin-bottom: 4px; }
     margin: 12px 0 6px;
 }
 
-/* ---------------------------------------------------------------- Jenkins 풍 카드 (대시보드 위쪽 3칸)
-   상태 볼 색으로 카드 상태를 보여준다 (Jenkins 의 빌드 상태 볼):
-   .jk-building = 작성 중(파랑, 깜빡임) · .jk-success = 정상(초록 체크) · .jk-failed = 충돌/오류(빨강 X) · .jk-notbuilt = 없음(회색 빈 볼) */
+/* ---------------------------------------------------------------- 대시보드 위쪽 카드 3개
+   제목(작게) → 대표 값(크게) → 항목/값 순서로 읽는다. 상태는 제목 앞의 점 색으로만 보여준다:
+   .jk-building = 작성 중(파랑) · .jk-success = 정상(초록) · .jk-failed = 충돌/오류(빨강) · .jk-notbuilt = 없음(회색) */
 .jk-card {
     --jk: 110, 118, 129;
     display: flex;
     flex-direction: column;
     min-width: 0;
+    padding: 16px 18px;
     background: var(--br-surface);
     border: 1px solid var(--br-border);
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 6px 18px rgba(0, 0, 0, .25);
+    border-radius: var(--br-radius);
 }
 
 .jk-building { --jk: 91, 156, 246; }
 .jk-success  { --jk: 63, 185, 80; }
-.jk-failed   { --jk: 248, 81, 73; }
-.jk-notbuilt { --jk: 110, 118, 129; border-style: dashed; box-shadow: none; }
+.jk-failed   { --jk: 248, 81, 73; border-color: rgba(248, 81, 73, .45); }
 
-/* 헤더: Jenkins 잡 이름 줄 */
 .jk-head {
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 10px 14px;
-    background: linear-gradient(90deg, rgba(var(--jk), .16), rgba(var(--jk), .02) 70%);
-    border-bottom: 1px solid rgba(var(--jk), .25);
+    gap: 8px;
+    min-height: 24px;
 }
 
-.jk-title {
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--br-text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.jk-meta { font-size: 11.5px; color: var(--br-muted); font-family: var(--br-mono); white-space: nowrap; }
-
-.jk-chip {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 9px;
-    border-radius: 999px;
-    color: rgb(var(--jk));
-    background: rgba(var(--jk), .14);
-    border: 1px solid rgba(var(--jk), .4);
-    white-space: nowrap;
-}
-.jk-chip-danger { --jk: 248, 81, 73; }
-
-/* 상태 볼 */
 .jk-ball {
     flex: none;
-    position: relative;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .45), transparent 55%), rgb(var(--jk));
-    box-shadow: 0 0 0 3px rgba(var(--jk), .18);
-}
-
-/* 체크 / X 표시 */
-.jk-success .jk-ball::after,
-.jk-failed .jk-ball::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: #fff;
-    -webkit-mask: var(--jk-mark) center / 12px 12px no-repeat;
-    mask: var(--jk-mark) center / 12px 12px no-repeat;
-}
-.jk-success .jk-ball { --jk-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
-.jk-failed .jk-ball  { --jk-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
-
-/* 빌드 안 됨: 빈 볼 */
-.jk-notbuilt .jk-ball {
-    background: transparent;
-    border: 2px solid rgb(var(--jk));
-    box-shadow: none;
-}
-
-/* 빌드 중: 깜빡이는 볼 */
-.jk-building .jk-ball { animation: jk-pulse 1.4s ease-in-out infinite; }
-
-@keyframes jk-pulse {
-    0%, 100% { box-shadow: 0 0 0 3px rgba(var(--jk), .18); opacity: 1; }
-    50%      { box-shadow: 0 0 0 6px rgba(var(--jk), .05); opacity: .55; }
-}
-
-.jk-body {
-    flex: 1;
-    padding: 12px 14px;
-    font-size: 12.5px;
-    min-width: 0;
-}
-
-/* 대표 값: Jenkins 의 '#빌드번호' 처럼 크게 */
-.jk-build {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    min-width: 0;
-}
-
-.jk-build > .ico { align-self: center; color: rgb(var(--jk)); width: 16px; height: 16px; }
-
-.jk-hash {
-    font-family: var(--br-mono);
-    font-size: 16px;
-    font-weight: 700;
-    color: rgba(var(--jk), .8);
-}
-
-.jk-num {
-    font-family: var(--br-mono);
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #fff;
-    word-break: break-all;
-    text-decoration: none;
-}
-a.jk-num:hover { color: rgb(var(--jk)); text-decoration: underline; }
-
-.jk-caption { margin-top: 6px; font-size: 12px; color: var(--br-muted); }
-.jk-caption-danger { color: #ff9b94; }
-
-/* 빌드 중 진행 바 (Jenkins 실행기 진행 바) */
-.jk-progress {
-    height: 6px;
-    margin-top: 10px;
-    border-radius: 999px;
-    background: rgba(var(--jk), .12);
-    overflow: hidden;
-}
-
-.jk-progress > span {
-    display: block;
-    height: 100%;
-    width: 100%;
-    background: repeating-linear-gradient(-45deg, rgba(var(--jk), .95) 0 8px, rgba(var(--jk), .55) 8px 16px);
-    background-size: 22.6px 100%;
-    animation: jk-stripes .9s linear infinite;
-}
-
-@keyframes jk-stripes { to { background-position: 22.6px 0; } }
-
-/* Permalinks 목록 */
-.jk-links {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-}
-
-.jk-links li {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 10px;
-    padding: 5px 0;
-    border-top: 1px dashed var(--br-border-strong);
-    font-size: 12px;
-}
-
-.jk-links .k { color: var(--br-faint); font-weight: 500; }
-.jk-links .v { color: var(--br-text-2); word-break: break-all; }
-
-/* Build History 목록 */
-.jk-history {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-    border: 1px solid var(--br-border);
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.jk-history li {
-    display: flex;
-    gap: 9px;
-    padding: 7px 10px;
-    background: var(--br-surface-2);
-}
-
-.jk-history li + li { border-top: 1px solid var(--br-border); }
-.jk-history li:hover { background: var(--br-surface-3); }
-
-.jk-dot {
-    flex: none;
-    width: 9px;
-    height: 9px;
-    margin-top: 5px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: rgb(var(--jk));
 }
 
-.jk-history-main { min-width: 0; font-size: 12px; }
-.jk-history-main .sql-link { word-break: break-all; font-weight: 600; }
-.jk-history-sub { color: var(--br-muted); font-size: 11.5px; margin-top: 2px; word-break: break-all; }
+.jk-title { font-size: 13px; font-weight: 600; color: var(--br-text-2); }
+.jk-meta { font-size: 12px; color: var(--br-muted); white-space: nowrap; }
 
-/* 동작 버튼 줄 (Jenkins 왼쪽 메뉴의 'Build Now' 같은 버튼) */
-.jk-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-top: 8px;
+.jk-chip {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: rgb(var(--jk));
+    background: rgba(var(--jk), .14);
+    white-space: nowrap;
 }
 
-button.jk-btn { cursor: pointer; }
-
-.jk-btn-ghost {
-    color: var(--br-text-2);
-    background: transparent;
-    border-color: var(--br-border-strong);
-}
-.jk-btn-ghost:hover, .jk-btn-ghost:focus-visible { color: #fff; background: var(--br-surface-3); filter: none; }
-
-.jk-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #fff;
-    text-decoration: none;
-    background: rgb(var(--jk, 91, 156, 246));
-    border: 1px solid rgba(255, 255, 255, .12);
-    transition: filter .12s, transform .12s;
-}
-
-.jk-btn .ico { width: 14px; height: 14px; }
-.jk-btn:hover, .jk-btn:focus-visible { color: #fff; filter: brightness(1.12); outline: none; }
-.jk-btn:active { transform: translateY(1px); }
-
-/* 빈 상태 */
-.jk-empty {
+.jk-body {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    text-align: center;
+    min-width: 0;
+    margin-top: 6px;
+    font-size: 13px;
 }
 
-.jk-empty-text { color: var(--br-faint); }
-.jk-notbuilt .jk-btn { --jk: 91, 156, 246; }
-.jk-btn-lg { padding: 8px 18px; font-size: 14px; }
-.jk-btn-lg .ico { width: 17px; height: 17px; }
-
-@media (prefers-reduced-motion: reduce) {
-    .jk-building .jk-ball,
-    .jk-progress > span { animation: none; }
+/* 대표 값 */
+.jk-num {
+    font-family: var(--br-mono);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: #fff;
+    overflow-wrap: anywhere;
+    text-decoration: none;
 }
+a.jk-num:hover { color: var(--br-accent); text-decoration: underline; }
+
+.jk-caption { margin-top: 4px; color: #ff9b94; overflow-wrap: anywhere; }
+
+/* 항목 / 값 */
+.jk-links {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 7px 16px;
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--br-border);
+}
+
+.jk-links + .jk-links { margin-top: 12px; }
+.jk-links dt { color: var(--br-muted); font-weight: 400; }
+.jk-links dd { margin: 0; color: var(--br-text); overflow-wrap: anywhere; }
+.jk-links .more { color: var(--br-muted); }
+
+/* 동작 버튼: 카드 높이가 달라도 항상 맨 아래 */
+.jk-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 14px;
+}
+
+/* 빈 상태 */
+.jk-empty-text { color: var(--br-muted); margin-top: 4px; }
 
 /* 화면 위쪽 가운데에 크게 뜨는 알림 (임시저장 결과) */
 .br-toast {

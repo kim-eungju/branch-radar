@@ -27,7 +27,7 @@
 
     <th:block th:if="${view}">
 
-        <!-- ============================== 위쪽: 왼쪽 요약 타일 6개 / 오른쪽 작성 중·최신 Flyway·최신 패키지 버전 -->
+        <!-- ============================== 위쪽: 요약 타일 6개 한 줄 / 작성 중·최신 Flyway·최신 패키지 버전 -->
         <div class="dash-top">
         <!-- 요약 타일 (클릭 → 필터) -->
         <div class="tiles">
@@ -70,7 +70,7 @@
 
         <!-- ============================== 작성 중인 Flyway / 최신 Flyway / 최신 패키지 버전 (항상 3칸) -->
         <div class="highlights">
-            <!-- 작성 중인 Flyway: Jenkins 의 '빌드 중' 카드 (깜빡이는 파랑 볼 + 진행 바) -->
+            <!-- 작성 중인 Flyway -->
             <section class="jk-card jk-building draft-panel" th:if="${draft}">
                 <div class="jk-head">
                     <span class="jk-ball" aria-hidden="true"></span>
@@ -80,120 +80,101 @@
                           th:title="${draft.locked} ? '일부 브랜치에 이미 커밋됨 · 남은 브랜치 대기' : '파일명은 커밋 시점에 확정됩니다'">커밋 전</span>
                 </div>
                 <div class="jk-body">
-                    <div class="jk-build">
-                        <span class="jk-hash">#</span>
-                        <span class="jk-num" th:text="${draftFileName}">V261112.001__VADA.sql</span>
-                    </div>
-                    <div class="jk-progress" role="presentation"><span></span></div>
-                    <ul class="jk-links">
-                        <li><span class="k">조각</span>
-                            <span class="v"><span th:text="${draft.active.size()} + '개'"></span><span th:unless="${draft.authors.isEmpty()}" th:text="' · ' + ${#strings.listJoin(draft.authors, ', ')}"></span></span></li>
-                        <li th:with="last=${draft.lastLog}"><span class="k">마지막 변경</span>
-                            <span class="v" th:text="${last != null} ? ${last.at} + ' · ' + ${last.who} + ' ' + ${last.action.label} : '-'"></span></li>
-                        <li th:if="${draft.locked}"><span class="k">남은 브랜치</span>
-                            <span class="v" th:text="${draft.pendingBranches.isEmpty()} ? '-' : ${#strings.listJoin(draft.pendingBranches, ', ')}"></span></li>
-                    </ul>
+                    <div class="jk-num" th:text="${draftFileName}">V261112.001__VADA.sql</div>
+                    <dl class="jk-links">
+                        <dt>조각</dt>
+                        <dd><span th:text="${draft.active.size()} + '개'"></span><span class="more" th:unless="${draft.authors.isEmpty()}" th:text="' · ' + ${#strings.listJoin(draft.authors, ', ')}"></span></dd>
+                        <dt>마지막 변경</dt>
+                        <dd th:with="last=${draft.lastLog}">
+                            <span th:text="${last != null} ? ${last.who} + ' ' + ${last.action.label} : '-'"></span><span class="more" th:if="${last != null}" th:text="' · ' + ${last.at}"></span></dd>
+                        <th:block th:if="${draft.locked}">
+                            <dt>남은 브랜치</dt>
+                            <dd th:text="${draft.pendingBranches.isEmpty()} ? '-' : ${#strings.listJoin(draft.pendingBranches, ', ')}"></dd>
+                        </th:block>
+                    </dl>
                     <div class="jk-actions">
+                        <a th:href="@{/flyway}" class="btn btn-sm btn-primary">묶음 열기</a>
                         <!-- SQL 은 숨겨둔 pre 에 넣고 공용 SQL 모달로 띄운다 (textContent 로만 옮김) -->
-                        <button type="button" class="jk-btn jk-btn-ghost sql-local" th:unless="${draftContent.isEmpty()}"
+                        <button type="button" class="btn btn-sm btn-ghost sql-local" th:unless="${draftContent.isEmpty()}"
                                 data-source="draftSqlSource" th:data-file="${draftFileName}"
-                                data-meta="작성 중 · 커밋 전 · 조각을 순서대로 합친 내용">
-                            <svg th:replace="~{fragments/layout :: icon('search')}"></svg> SQL 보기
-                        </button>
-                        <a th:href="@{/flyway}" class="jk-btn">
-                            <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
-                            묶음 열기
-                        </a>
+                                data-meta="작성 중 · 커밋 전 · 조각을 순서대로 합친 내용">SQL 보기</button>
                     </div>
                     <pre id="draftSqlSource" hidden th:unless="${draftContent.isEmpty()}" th:text="${draftContent}"></pre>
                 </div>
             </section>
 
-            <!-- 작성 중인 것이 없을 때: Jenkins 의 '빌드 안 됨' (회색 빈 볼) -->
+            <!-- 작성 중인 것이 없을 때 -->
             <section class="jk-card jk-notbuilt draft-empty" th:unless="${draft}">
                 <div class="jk-head">
                     <span class="jk-ball" aria-hidden="true"></span>
                     <span class="jk-title">작성 중인 Flyway</span>
                 </div>
-                <div class="jk-body jk-empty">
+                <div class="jk-body">
                     <div class="jk-empty-text">작성 중인 Flyway 가 없습니다.</div>
-                    <a th:href="@{/flyway}" class="jk-btn jk-btn-lg">
-                        <svg th:replace="~{fragments/layout :: icon('filePlus')}"></svg> 새 Flyway 작성
-                    </a>
+                    <div class="jk-actions">
+                        <a th:href="@{/flyway}" class="btn btn-sm btn-primary">새 Flyway 작성</a>
+                    </div>
                 </div>
             </section>
 
-            <!-- 전체 브랜치 최신 Flyway: 정상(초록 체크) / 충돌(빨강 X) -->
+            <!-- 전체 브랜치 최신 Flyway: 정상(초록) / 충돌(빨강) -->
             <section class="jk-card"
                      th:classappend="${view.latest == null} ? 'jk-notbuilt' : (${view.latest.conflict} ? 'jk-failed' : 'jk-success')">
                 <div class="jk-head">
                     <span class="jk-ball" aria-hidden="true"></span>
                     <span class="jk-title">전체 브랜치 최신 Flyway</span>
-                    <span th:if="${view.latest != null and view.latest.conflict}" class="jk-chip jk-chip-danger ms-auto">버전 충돌</span>
+                    <span th:if="${view.latest != null and view.latest.conflict}" class="jk-chip ms-auto">버전 충돌</span>
                 </div>
                 <div class="jk-body">
                     <div th:if="${view.latest == null}" class="jk-empty-text">어느 브랜치에도 Flyway 파일이 없습니다.</div>
                     <th:block th:if="${view.latest != null}">
-                        <div class="jk-build">
-                            <span class="jk-hash">#</span>
-                            <span class="jk-num" th:text="'V' + ${view.latest.version}">V1</span>
+                        <div class="jk-num" th:text="'V' + ${view.latest.version}">V1</div>
+                        <div th:if="${view.latest.conflict}" class="jk-caption">
+                            같은 버전에 서로 다른 파일/SQL 이 <span th:text="${view.latest.variants.size()}"></span>개 있습니다.
                         </div>
-                        <div th:if="${view.latest.conflict}" class="jk-caption jk-caption-danger">
-                            같은 최신 버전에 서로 다른 파일/SQL 이 <span th:text="${view.latest.variants.size()}"></span>개 있습니다.
-                        </div>
-                        <ul class="jk-history">
-                            <li th:each="v : ${view.latest.variants}">
-                                <span class="jk-dot" aria-hidden="true"></span>
-                                <div class="jk-history-main">
-                                    <a href="#" class="sql-link"
-                                       th:data-ref="${v.ref}" th:data-path="${v.migration.path}" th:data-file="${v.migration.fileName}"
-                                       th:data-web-url="${links.file(view.projectWebUrl, v.ref, v.migration.path)}"
-                                       th:text="${v.migration.fileName}">file.sql</a>
-                                    <div class="jk-history-sub">
-                                        <span class="mono" th:text="'blob ' + ${v.migration.shortBlob()}"></span>
-                                        · 보유 <span th:text="${v.branches.size()}"></span>개:
-                                        <span th:text="${v.branches.size() > 4 ? #strings.listJoin(v.branches.subList(0, 4), ', ') + ' 외 ' + (v.branches.size() - 4) + '개' : #strings.listJoin(v.branches, ', ')}"></span>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
+                        <!-- 충돌이면 파일마다 한 묶음씩 -->
+                        <dl class="jk-links" th:each="v : ${view.latest.variants}">
+                            <dt>파일</dt>
+                            <dd><a href="#" class="sql-link"
+                                   th:data-ref="${v.ref}" th:data-path="${v.migration.path}" th:data-file="${v.migration.fileName}"
+                                   th:data-web-url="${links.file(view.projectWebUrl, v.ref, v.migration.path)}"
+                                   th:title="'blob ' + ${v.migration.shortBlob()}"
+                                   th:text="${v.migration.fileName}">file.sql</a></dd>
+                            <dt>보유 브랜치</dt>
+                            <dd th:title="${#strings.listJoin(v.branches, ', ')}"><span th:text="${v.branches.size()} + '개'"></span><span class="more"
+                                th:text="${' · ' + (v.branches.size() > 3 ? #strings.listJoin(v.branches.subList(0, 3), ', ') + ' 외 ' + (v.branches.size() - 3) + '개' : #strings.listJoin(v.branches, ', '))}"></span></dd>
+                        </dl>
                     </th:block>
                 </div>
             </section>
 
-            <!-- 최신 패키지 버전: Jenkins 의 'Last successful build' 카드 -->
+            <!-- 최신 패키지 버전 -->
             <section class="jk-card" th:with="tags=${view.tags}"
                      th:classappend="${tags.enabled and tags.error != null} ? 'jk-failed' : (${tags.enabled and tags.latest != null} ? 'jk-success' : 'jk-notbuilt')">
                 <div class="jk-head">
                     <span class="jk-ball" aria-hidden="true"></span>
                     <span class="jk-title">최신 패키지 버전</span>
-                    <span class="jk-meta ms-auto" th:if="${tags.enabled}" th:text="'Tag ' + ${tags.totalTags} + ' · ' + ${tags.sortPolicy}"></span>
+                    <span class="jk-meta ms-auto" th:if="${tags.enabled and tags.error == null}" th:title="'정렬: ' + ${tags.sortPolicy}" th:text="'Tag ' + ${tags.totalTags} + '개'"></span>
                 </div>
                 <div class="jk-body">
                     <div th:unless="${tags.enabled}" class="jk-empty-text">Tag 조회 비활성화</div>
-                    <div th:if="${tags.enabled and tags.error != null}" class="jk-caption jk-caption-danger" th:text="${tags.error}"></div>
+                    <div th:if="${tags.enabled and tags.error != null}" class="jk-caption" th:text="${tags.error}"></div>
                     <th:block th:if="${tags.enabled and tags.error == null}">
                         <th:block th:if="${tags.latest != null}">
-                            <div class="jk-build">
-                                <svg th:replace="~{fragments/layout :: icon('tag')}"></svg>
-                                <a class="jk-num" th:href="${links.tag(view.projectWebUrl, tags.latest.name)}" target="_blank" rel="noopener noreferrer"
-                                   th:text="${tags.latest.name}">v1.0.0</a>
-                            </div>
-                            <ul class="jk-links">
-                                <li><span class="k">패키지 버전</span>
-                                    <span class="v"><span class="mono" th:text="${tags.latest.version ?: '(추출 불가)'}"></span><span class="text-faint" th:text="' · ' + (${tags.latest.annotated} ? 'Annotated' : 'Lightweight')"></span></span></li>
-                                <li><span class="k">Tag 생성일</span>
-                                    <span class="v">
-                                        <span th:if="${tags.latest.createdAt != null}" th:text="${#temporals.format(tags.latest.createdAt.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm')}"></span>
-                                        <span th:if="${tags.latest.createdAt == null}" class="text-faint">lightweight · 생성일 없음</span>
-                                    </span></li>
-                                <li><span class="k">대상 커밋</span>
-                                    <span class="v">
-                                        <a class="sha" th:href="${links.commit(view.projectWebUrl, tags.latest.commitSha)}" target="_blank" rel="noopener noreferrer"
-                                           th:text="${tags.latest.shortSha()}"></a>
-                                        <span class="text-faint" th:text="${tags.latest.commitDate != null ? ' · ' + #temporals.format(tags.latest.commitDate.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm') : ''}"></span>
-                                    </span></li>
-                            </ul>
+                            <a class="jk-num" th:href="${links.tag(view.projectWebUrl, tags.latest.name)}" target="_blank" rel="noopener noreferrer"
+                               th:text="${tags.latest.name}">v1.0.0</a>
+                            <dl class="jk-links">
+                                <dt>패키지 버전</dt>
+                                <dd><span th:text="${tags.latest.version ?: '(추출 불가)'}"></span><span class="more" th:text="' · ' + (${tags.latest.annotated} ? 'Annotated' : 'Lightweight')"></span></dd>
+                                <dt>Tag 생성일</dt>
+                                <dd>
+                                    <span th:if="${tags.latest.createdAt != null}" th:text="${#temporals.format(tags.latest.createdAt.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm')}"></span>
+                                    <span th:if="${tags.latest.createdAt == null}" class="more">생성일 없음 (lightweight)</span>
+                                </dd>
+                                <dt>대상 커밋</dt>
+                                <dd><a class="sha" th:href="${links.commit(view.projectWebUrl, tags.latest.commitSha)}" target="_blank" rel="noopener noreferrer"
+                                       th:text="${tags.latest.shortSha()}"></a><span class="more" th:text="${tags.latest.commitDate != null ? ' · ' + #temporals.format(tags.latest.commitDate.atZoneSameInstant(zone), 'yyyy-MM-dd HH:mm') : ''}"></span></dd>
+                            </dl>
                         </th:block>
                         <div th:if="${tags.latest == null}" class="jk-empty-text" th:text="${tags.totalTags == 0 ? 'Tag 없음' : '확인 불가'}">Tag 없음</div>
                     </th:block>
